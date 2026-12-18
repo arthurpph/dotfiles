@@ -35,7 +35,7 @@ elif is_running; then
 fi
 
 gpu-screen-recorder -w portal -restore-portal-session yes -f 60 -r 60 -c mp4 \
-    -a default_output -o "$HOME/clips" -bm cbr -q 35000 9>&- &
+    -a default_output -ac aac -o "$HOME/clips" -bm cbr -q 35000 9>&- &
 recorder_pid=$!
 
 # Keep the launch lock until the new executable is visible to the next call.
