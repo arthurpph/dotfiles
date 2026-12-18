@@ -40,6 +40,10 @@ def plan(root, desktop, home):
         tree(env / 'config', config)
         tree(env / 'apps', config)
         tree(env / 'theme', config)
+        spotify_entry = env / 'spotify-launcher.desktop'
+        spotify_wrapper = config / 'hypr/scripts/spotify.sh'
+        spotify_content = spotify_entry.read_text().replace('@SPOTIFY_WRAPPER@', str(spotify_wrapper))
+        items.append((spotify_entry, home / '.local/share/applications' / spotify_entry.name, spotify_content.encode()))
     elif desktop == 'sway':
         items.append((env / 'config', config / 'sway/config', (env / 'config').read_text().replace('~/wallpapers/', '~/Pictures/Wallpapers/').encode()))
         tree(env / 'waybar', config / 'waybar')
