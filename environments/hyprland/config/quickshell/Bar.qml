@@ -448,8 +448,8 @@ Scope {
                 text: mod.shown
                 color: mod.color
                 horizontalAlignment: Text.AlignHCenter
-                font.family: Theme.iconFont
-                font.bold: mod.bold
+                font.family: Theme.barFont
+                font.weight: mod.bold ? Font.Bold : Font.DemiBold
                 font.pixelSize: mod.baseSize
                 renderType: Text.NativeRendering
             }
@@ -691,7 +691,8 @@ Scope {
                         Text {
                             text: Marquee.text
                             color: Theme.text
-                            font.family: Theme.iconFont
+                            font.family: Theme.barFont
+                            font.weight: Marquee.fontWeight
                             font.pixelSize: root.sizeMarquee
                             renderType: Text.NativeRendering
                             width: Marquee.animating ? Marquee.textW
@@ -703,7 +704,8 @@ Scope {
                             visible: Marquee.animating
                             text: Marquee.text
                             color: Theme.text
-                            font.family: Theme.iconFont
+                            font.family: Theme.barFont
+                            font.weight: Marquee.fontWeight
                             font.pixelSize: root.sizeMarquee
                             renderType: Text.NativeRendering
                         }
@@ -727,8 +729,8 @@ Scope {
                 id: vMedia
                 visible: root.vertical
                 anchors.centerIn: parent
-                text: "\u266B"
-                baseSize: root.sizeMediaVertical
+                glyph: "\u266B"
+                glyphSize: root.sizeMediaVertical
                 onClicked: mouse => {
                     const p = Marquee.player;
                     if (!p) return;
@@ -1004,9 +1006,9 @@ Scope {
     Component {
         id: notifC
         Mod {
-            baseSize: root.sizeNetIcon
+            glyphSize: root.sizeNetIcon
             yOffset: root.iconYOffset
-            text: "\uDB80\uDC9A"
+            glyph: "\uDB80\uDC9A"
             onClicked: root.run("qs ipc call notifications toggle")
         }
     }
@@ -1014,9 +1016,9 @@ Scope {
     Component {
         id: wallC
         Mod {
-            baseSize: root.sizeNetIcon
+            glyphSize: root.sizeNetIcon
             yOffset: root.iconYOffset
-            text: "\uDB80\uDEE9"
+            glyph: "\uDB80\uDEE9"
             onClicked: root.run("qs -n -p ~/.config/quickshell/hyprquickpaper")
         }
     }
@@ -1024,9 +1026,9 @@ Scope {
     Component {
         id: settingsC
         Mod {
-            baseSize: root.sizeNetIcon
+            glyphSize: root.sizeNetIcon
             yOffset: root.iconYOffset
-            text: "\uDB81\uDC93"
+            glyph: "\uDB81\uDC93"
             onClicked: root.run("qs ipc call settings toggle")
         }
     }
@@ -1034,9 +1036,9 @@ Scope {
     Component {
         id: powerC
         Mod {
-            baseSize: root.sizePowerIcon
+            glyphSize: root.sizePowerIcon
             yOffset: root.iconYOffset
-            text: "\u23FB"
+            glyph: "\u23FB"
             onClicked: root.run("qs ipc call powermenu toggle")
         }
     }
@@ -1076,7 +1078,8 @@ Scope {
                             font.bold: true
                         }
                         Mod {
-                            text: "\u2715"
+                            glyph: "\u2715"
+                            glyphSize: 11
                             onClicked: root.settingsOpen = false
                         }
                     }

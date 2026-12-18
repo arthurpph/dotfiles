@@ -25,6 +25,7 @@ Scope {
     readonly property int holdMs: 2500    // idle pause at the start of each loop
 
     readonly property real textW: measure.implicitWidth
+    readonly property int fontWeight: Font.DemiBold
     readonly property bool animating: playing && textW > maxW
 
     property int x: 0
@@ -36,7 +37,8 @@ Scope {
         Text {
             id: measure
             text: root.text
-            font.family: Theme.iconFont
+            font.family: Theme.barFont
+            font.weight: root.fontWeight
             font.pixelSize: 11
         }
     }

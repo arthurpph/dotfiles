@@ -10,6 +10,7 @@ QtObject {
     readonly property int radius: 10
     readonly property real tiltStrength: 7
     readonly property string fontFamily: "JetBrains Mono"
+    readonly property string barFont: "Noto Sans"
     property string iconFont: "JetBrainsMono Nerd Font"
     readonly property int animFast: 120
     readonly property int animMed: 220
