@@ -72,7 +72,7 @@ Scope {
 
     function s(n) { return Math.round(n * cfg.scale); }
 
-    readonly property int sizeCpuRam: s(12)
+    readonly property int sizeStats: s(12)
     readonly property int sizeClock: s(12)
     readonly property int sizeMarquee: s(11)
     readonly property int sizeMediaVertical: s(26)
@@ -108,7 +108,7 @@ Scope {
     readonly property var trayItems: SystemTray.items.values.filter(item => item.status !== Status.Passive)
     readonly property var moduleIds: ["stats", "ws", "tray", "media", "volume", "battery", "net", "notif", "wall", "settings", "power"]
     readonly property var moduleDefs: [
-        { id: "stats", l: "CPU / RAM (x)", k: "showStats" },
+        { id: "stats", l: "CPU / RAM / GPU", k: "showStats" },
         { id: "ws", l: "Workspaces", k: "showWs" },
         { id: "tray", l: "System tray", k: "showTray" },
         { id: "media", l: "Media", k: "showMedia" },
@@ -248,6 +248,7 @@ Scope {
 
     property int cpuUsage: 0
     property int memPercent: 0
+    property int gpuPercent: -1
     property string netState: "disconnected"
     property string netDevice: ""
     property real netDown: 0
@@ -290,6 +291,17 @@ Scope {
             const kb = k => Number(t.match(new RegExp(k + ":\\s+(\\d+)"))[1]);
             root.memPercent = Math.round(100 * (kb("MemTotal") - kb("MemAvailable")) / kb("MemTotal"));
         }
+    }
+
+    FileView {
+        id: gpuFile
+        path: "/sys/bus/pci/devices/0000:03:00.0/gpu_busy_percent"
+        printErrors: false
+        onLoaded: {
+            const sample = text().trim();
+            root.gpuPercent = /^(\d{1,2}|100)$/.test(sample) ? Number(sample) : -1;
+        }
+        onLoadFailed: root.gpuPercent = -1
     }
 
     Process {
@@ -351,7 +363,11 @@ Scope {
 
     Timer {
         interval: 2000; running: root.barVisible; repeat: true; triggeredOnStart: true
-        onTriggered: { statFile.reload(); memFile.reload(); }
+        onTriggered: {
+            statFile.reload();
+            memFile.reload();
+            if (cfg.showStats) gpuFile.reload();
+        }
     }
 
     Timer {
@@ -576,20 +592,27 @@ Scope {
         id: statsC
         Lane {
             Mod {
-                baseSize: root.sizeCpuRam
-                glyphSize: root.sizeCpuRam + 4
+                baseSize: root.sizeStats
+                glyphSize: root.sizeStats + 4
                 vglyph: "\uDB81\uDE1A"
                 text: "CPU " + root.cpuUsage + "%"
                 vtext: ""
                 color: root.vertical && root.cpuUsage >= 85 ? Theme.danger : Theme.text
             }
             Mod {
-                baseSize: root.sizeCpuRam
-                glyphSize: root.sizeCpuRam + 4
+                baseSize: root.sizeStats
+                glyphSize: root.sizeStats + 4
                 vglyph: "\uDB80\uDF5B"
                 text: "RAM " + root.memPercent + "%"
                 vtext: ""
                 color: root.vertical && root.memPercent >= 85 ? Theme.danger : Theme.text
+            }
+            Mod {
+                visible: root.gpuPercent >= 0
+                baseSize: root.sizeStats
+                text: "GPU " + root.gpuPercent + "%"
+                vtext: "GPU\n" + root.gpuPercent + "%"
+                color: root.vertical && root.gpuPercent >= 85 ? Theme.danger : Theme.text
             }
         }
     }
