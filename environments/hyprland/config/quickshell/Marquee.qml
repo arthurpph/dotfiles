@@ -9,7 +9,8 @@ Scope {
 
     readonly property var player: {
         const ps = Mpris.players.values;
-        return ps.find(p => p.isPlaying) ?? ps[0] ?? null;
+        const spotify = ps.find(p => /^org\.mpris\.MediaPlayer2\.spotify(?:\.|$)/.test(p.dbusName));
+        return spotify ?? ps.find(p => p.isPlaying) ?? ps[0] ?? null;
     }
     readonly property bool playing: player !== null && player.isPlaying
     readonly property string title: player

@@ -49,7 +49,6 @@ PanelWindow {
     property bool ready: false
     property bool showing: false
     property bool showMedia: false
-    property bool pendingShow: false
     property bool hovered: flyoutArea.containsMouse || panelArea.containsMouse
 
     Timer {
@@ -76,27 +75,16 @@ PanelWindow {
             return
         }
 
-        pendingShow = true
-        updateMedia()
+        showMedia = playing && title !== ""
+        showOsd()
     }
 
     function triggerMediaOsd() {
-        if (!ready)
+        if (!ready || title === "")
             return
 
-        pendingShow = false
+        position = player?.position ?? 0
         showMedia = true
-        showing = true
-        hideTimer.restart()
-        updateMedia()
-    }
-
-    function finishPendingShow() {
-        if (!pendingShow)
-            return
-
-        pendingShow = false
-        showMedia = playing
         showOsd()
     }
 
@@ -123,7 +111,7 @@ PanelWindow {
 
     onShowMediaChanged: {
         if (showMedia)
-            updateMedia()
+            position = player?.position ?? 0
         else
             bars = []
     }
@@ -140,115 +128,52 @@ PanelWindow {
         }
     }
 
-    property string title: ""
-    property string artist: ""
-    property string status: "Stopped"
-
+    readonly property var player: Marquee.player
+    readonly property string title: player?.trackTitle ?? ""
+    readonly property string artist: player?.trackArtist ?? ""
+    readonly property bool playing: player?.isPlaying ?? false
+    readonly property real length: player?.lengthSupported ? player.length : 0
     property real position: 0
-    property real length: 0
 
-    property bool playing: status === "Playing"
+    onTitleChanged: {
+        if (title !== "")
+            triggerMediaOsd()
+        else if (showMedia)
+            showing = false
+    }
 
-    Process {
-        id: mediaProcess
+    Connections {
+        target: root.player
 
-        command: [
-            "playerctl",
-            "metadata",
-            "--format",
-            "{{status}}|{{title}}|{{artist}}|{{position}}|{{mpris:length}}"
-        ]
+        function onPostTrackChanged() { root.triggerMediaOsd() }
+        function onPlaybackStateChanged() { root.triggerMediaOsd() }
+        function onPositionChanged() { root.position = root.player?.position ?? 0 }
+    }
 
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var output = this.text.trim()
+    IpcHandler {
+        id: mediaControls
+        target: "media"
 
-                if (!output) {
-                    root.status = "Stopped"
-                    root.title = ""
-                    root.artist = ""
-                    root.position = 0
-                    root.length = 0
-                    root.finishPendingShow()
-                    return
-                }
-
-                var parts = output.split("|")
-
-                if (parts.length < 5) {
-                    root.finishPendingShow()
-                    return
-                }
-
-                root.status = parts[0]
-                root.title = parts[1]
-                root.artist = parts[2]
-                root.position = parseFloat(parts[3]) || 0
-                root.length = parseFloat(parts[4]) || 0
-
-                root.finishPendingShow()
+        function previous(): void {
+            if (root.player?.canGoPrevious) {
+                root.player.previous()
+                root.triggerMediaOsd()
             }
         }
-    }
 
-    function updateMedia() {
-        if (!mediaProcess.running)
-            mediaProcess.running = true
-    }
-
-    Process {
-        id: playerEventProcess
-
-        command: [
-            "playerctl",
-            "--follow",
-            "metadata",
-            "--format",
-            "{{status}}|{{title}}|{{artist}}"
-        ]
-
-        running: true
-
-        stdout: SplitParser {
-            onRead: data => {
-                var output = data.trim()
-
-                if (!output)
-                    return
-
-                var parts = output.split("|")
-
-                if (parts.length < 3)
-                    return
-
-                var newStatus = parts[0]
-                var newTitle = parts[1]
-                var newArtist = parts[2]
-
-                var trackChanged =
-                    newTitle !== root.title ||
-                    newArtist !== root.artist
-
-                root.status = newStatus
-                root.title = newTitle
-                root.artist = newArtist
-
-                if (root.ready && trackChanged && newTitle !== "") {
-                    root.triggerMediaOsd()
-                }
-
-                if (root.ready)
-                    root.updateMedia()
+        function playPause(): void {
+            if (root.player?.canTogglePlaying) {
+                root.player.togglePlaying()
+                root.triggerMediaOsd()
             }
         }
-    }
 
-    Timer {
-        interval: 500
-        repeat: true
-        running: root.showing && root.showMedia
-
-        onTriggered: root.updateMedia()
+        function next(): void {
+            if (root.player?.canGoNext) {
+                root.player.next()
+                root.triggerMediaOsd()
+            }
+        }
     }
 
     Timer {
@@ -256,14 +181,7 @@ PanelWindow {
         repeat: true
         running: root.playing && root.showing && root.showMedia
 
-        onTriggered: {
-            if (root.length > 0) {
-                root.position += 250000
-
-                if (root.position > root.length)
-                    root.position = root.length
-            }
-        }
+        onTriggered: root.position = root.player?.position ?? 0
     }
 
     readonly property int barCount: 24
@@ -493,10 +411,7 @@ PanelWindow {
                 color: Theme.text
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: {
-                        Quickshell.execDetached(["playerctl", "previous"])
-                        hideTimer.restart()
-                    }
+                    onClicked: mediaControls.previous()
                 }
             }
             Text {
@@ -506,10 +421,7 @@ PanelWindow {
                 color: Theme.text
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: {
-                        Quickshell.execDetached(["playerctl", "play-pause"])
-                        hideTimer.restart()
-                    }
+                    onClicked: mediaControls.playPause()
                 }
             }
             Text {
@@ -519,10 +431,7 @@ PanelWindow {
                 color: Theme.text
                 MouseArea {
                     anchors.fill: parent
-                    onClicked: {
-                        Quickshell.execDetached(["playerctl", "next"])
-                        hideTimer.restart()
-                    }
+                    onClicked: mediaControls.next()
                 }
             }
         }

@@ -64,9 +64,9 @@ exec("XF86AudioRaiseVolume", "pactl set-sink-volume @DEFAULT_SINK@ +5%", { locke
 exec("XF86AudioMicMute", "pactl set-source-mute @DEFAULT_SOURCE@ toggle", { locked = true })
 exec("XF86MonBrightnessDown", "brightnessctl set 5%-", { locked = true, repeating = true })
 exec("XF86MonBrightnessUp", "brightnessctl set 5%+", { locked = true, repeating = true })
-exec("XF86AudioPlay", "playerctl --player=spotify,firefox play-pause", { locked = true })
-exec("XF86AudioNext", "playerctl next", { locked = true })
-exec("XF86AudioPrev", "playerctl previous", { locked = true })
+exec("XF86AudioPlay", "qs ipc call media playPause || playerctl --player=spotify,%any play-pause", { locked = true })
+exec("XF86AudioNext", "qs ipc call media next || playerctl --player=spotify,%any next", { locked = true })
+exec("XF86AudioPrev", "qs ipc call media previous || playerctl --player=spotify,%any previous", { locked = true })
 
 -- Spotify's internal volume, including when a game inhibits shortcuts.
 exec("SUPER + Page_Up", "playerctl --player=spotify volume 0.05+", { repeating = true, dont_inhibit = true })
