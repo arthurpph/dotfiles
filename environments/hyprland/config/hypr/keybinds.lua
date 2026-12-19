@@ -72,8 +72,10 @@ exec("XF86AudioPrev", "qs ipc call media previous || playerctl --player=spotify,
 exec("SUPER + Page_Up", "playerctl --player=spotify volume 0.05+", { repeating = true, dont_inhibit = true })
 exec("SUPER + Page_Down", "playerctl --player=spotify volume 0.05-", { repeating = true, dont_inhibit = true })
 
-exec("Print", "bash ~/.config/hypr/scripts/screenshot.sh region")
-exec("SHIFT + Print", "bash ~/.config/hypr/scripts/screenshot.sh full")
+exec("Print", "bash ~/.config/hypr/scripts/screenshot.sh region clipboard")
+exec("SHIFT + Print", "bash ~/.config/hypr/scripts/screenshot.sh full clipboard")
+exec("SUPER + Print", "bash ~/.config/hypr/scripts/screenshot.sh region")
+exec("SUPER + SHIFT + Print", "bash ~/.config/hypr/scripts/screenshot.sh full")
 exec("SUPER + G", "hyprlock")
 exec("SUPER + Tab", "hyprlock")
 exec("SUPER + C", "pkill -SIGUSR1 -f '^gpu-screen-recorder( |$)'")
